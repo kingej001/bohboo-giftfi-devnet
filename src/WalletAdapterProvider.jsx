@@ -8,7 +8,7 @@ const wallets = [new PhantomWalletAdapter(), new SolflareWalletAdapter()];
 
 // ... other imports
 
-const endpoint = 'https://winter-little-wave.solana-mainnet.quiknode.pro/280f19deca2103ebcc1d40aee458f0c87bbea56f/';
+const endpoint = 'https://api.devnet.solana.com';  // Official Solana Devnet RPC (stable & compatible)
 
 export const WalletAdapterProvider = ({ children }) => (
   <ConnectionProvider endpoint={endpoint}>

@@ -1,6 +1,6 @@
 /* global BigInt */  // Fixes ESLint 'BigInt' is not defined error
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useWallet, useConnection } from '@solana/wallet-adapter-react';
 import { PublicKey, Transaction } from '@solana/web3.js';
 import {
@@ -20,8 +20,9 @@ const GiftingPage = ({ amount, onAmountChange }) => {
   const [note, setNote] = useState('Wishing you a magical day!');
   const [sending, setSending] = useState(false);
 
-  const BOHBOO_MINT = new PublicKey('4xMXegyso9etbWGyCN9Y73hGBzmVireCBYwnEsivpump');
-  const DECIMALS = 6;  // Confirmed correct for BOHBOO
+  // Your Devnet fake BOHBOO mint created on CoinFactory
+  const BOHBOO_MINT = new PublicKey('2SovXhjZH6fLkuDG2d8YJc5Ux11Pm5VY6TjVDEsVfP9j');
+  const DECIMALS = 6;
 
   const handleSend = async () => {
     if (!publicKey || !connection) {
@@ -64,17 +65,15 @@ const GiftingPage = ({ amount, onAmountChange }) => {
       // Build transaction
       const transaction = new Transaction();
 
-      // Idempotent ATA creation for recipient (creates if needed, safe if exists)
+      // Idempotent ATA creation for recipient and sender (safe if already exists)
       transaction.add(
         createAssociatedTokenAccountIdempotentInstruction(
-          publicKey,      // payer
-          toATA,          // ata
-          recipientPubkey,// owner
-          BOHBOO_MINT     // mint
+          publicKey,
+          toATA,
+          recipientPubkey,
+          BOHBOO_MINT
         )
       );
-
-      // Optional: idempotent for sender (rarely needed but safe)
       transaction.add(
         createAssociatedTokenAccountIdempotentInstruction(
           publicKey,
@@ -84,34 +83,34 @@ const GiftingPage = ({ amount, onAmountChange }) => {
         )
       );
 
-      // Transfer with checked decimals/mint
+      // Transfer amount (checked for mint & decimals)
       const tokenAmount = BigInt(Math.round(amount * 10 ** DECIMALS));
 
       transaction.add(
         createTransferCheckedInstruction(
-          fromATA,         // source
-          BOHBOO_MINT,     // mint
-          toATA,           // destination
-          publicKey,       // owner
-          tokenAmount,     // amount (as bigint)
-          DECIMALS,        // decimals
-          [],              // multisigners (none)
+          fromATA,
+          BOHBOO_MINT,
+          toATA,
+          publicKey,
+          tokenAmount,
+          DECIMALS,
+          [],
           TOKEN_PROGRAM_ID
         )
       );
 
-      // Get fresh blockhash
+      // Get latest blockhash
       const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash();
       transaction.recentBlockhash = blockhash;
       transaction.feePayer = publicKey;
 
-      // Send via wallet (Phantom/Solflare will prompt)
+      // Send transaction via wallet
       const signature = await sendTransaction(transaction, connection, {
         skipPreflight: false,
         maxRetries: 3,
       });
 
-      // Confirm on-chain
+      // Confirm transaction
       await connection.confirmTransaction({
         signature,
         blockhash,
@@ -119,19 +118,20 @@ const GiftingPage = ({ amount, onAmountChange }) => {
       });
 
       alert(
-        `✨ BOHBOO sent successfully to ${recipient.slice(0, 4)}...${recipient.slice(-4)}!\n` +
+        `✨ BOHBOO sent successfully to ${recipient.slice(0, 4)}...${recipient.slice(-4)}!\n\n` +
         `Amount: ${amount} BOHBOO\n` +
-        `Tx: ${signature}\n` +
         `Note: ${note}\n` +
-        `View on Solscan: https://solscan.io/tx/${signature}`
+        `Tx: ${signature}\n\n` +
+        `View on Solscan Devnet: https://solscan.io/tx/${signature}?cluster=devnet`
       );
     } catch (error) {
       console.error('Send error:', error);
       alert(
         `Send failed: ${error.message || error}\n\n` +
-        `Tips:\n` +
-        `- Ensure you have ~0.002-0.01 SOL for fees (higher if creating new ATA)\n` +
-        `- Approve the transaction in Phantom/Solflare`
+        `Devnet Tips:\n` +
+        `- Get free SOL: https://faucet.solana.com\n` +
+        `- Approve the transaction in Phantom\n` +
+        `- Mint more BOHBOO if your balance is low`
       );
     } finally {
       setSending(false);
@@ -175,6 +175,10 @@ const GiftingPage = ({ amount, onAmountChange }) => {
         <span>✨</span>
         <span>{sending ? 'Sending Magic...' : 'Send Gift Now'}</span>
       </button>
+
+      <p className="text-center text-sm text-gray-500 mt-6">
+        Running on <strong>Solana Devnet</strong> — Test mode with fake BOHBOO ✨
+      </p>
     </div>
   );
 };
